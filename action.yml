@@ -1,0 +1,46 @@
+name: Rerun Review AI
+description: Compare two full JUnit runs, detect missing tests and optionally compare with the base branch.
+branding:
+  icon: check-square
+  color: blue
+inputs:
+  original:
+    description: JUnit XML path for the first test run
+    required: true
+  retry:
+    description: JUnit XML path for the complete retry of the same revision
+    required: true
+  baseline:
+    description: Optional JUnit XML path for the base revision
+    required: false
+    default: ''
+  gate:
+    description: Use strict to fail on discrepancies or report to annotate only
+    required: false
+    default: strict
+outputs:
+  verdict:
+    description: clear, review or recovered
+    value: ${{ steps.compare.outputs.verdict }}
+  report:
+    description: JSON object of counts without test names or logs
+    value: ${{ steps.compare.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - name: Prepare the report parser
+      shell: bash
+      run: npm ci --prefix "$GITHUB_ACTION_PATH/ci" --ignore-scripts --no-audit --no-fund
+    - name: Compare JUnit reports
+      id: compare
+      shell: bash
+      env:
+        FIRST: ${{ inputs.original }}
+        RETRY: ${{ inputs.retry }}
+        BASE: ${{ inputs.baseline }}
+        RR_GATE: ${{ inputs.gate }}
+      run: node "$GITHUB_ACTION_PATH/ci/analyze.mjs" "$FIRST" "$RETRY" "$BASE"

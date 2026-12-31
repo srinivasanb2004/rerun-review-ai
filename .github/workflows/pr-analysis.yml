@@ -1,0 +1,87 @@
+name: Rerun Review AI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rerun-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Compare base, first run and retry
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      report: ${{ steps.review.outputs.report }}
+    steps:
+      - name: Check out base revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Check out proposed merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install locked dependencies for each revision
+        run: |
+          npm ci --prefix base --ignore-scripts --no-fund --no-audit
+          npm ci --prefix candidate --ignore-scripts --no-fund --no-audit
+          mkdir -p "$RUNNER_TEMP/evidence"
+      - name: Test the action and bot comment contract
+        working-directory: candidate
+        run: npm run test:action
+      - name: Base suite
+        id: baseline
+        working-directory: base
+        continue-on-error: true
+        run: npm test -- --reporter=junit --outputFile="$RUNNER_TEMP/evidence/base.xml"
+      - name: First full run
+        id: first
+        working-directory: candidate
+        continue-on-error: true
+        run: npm test -- --reporter=junit --outputFile="$RUNNER_TEMP/evidence/first.xml"
+      - name: Retry the same suite on the same revision
+        id: retry
+        working-directory: candidate
+        continue-on-error: true
+        run: npm test -- --reporter=junit --outputFile="$RUNNER_TEMP/evidence/retry.xml"
+      - name: Analyze test evidence
+        uses: ./candidate
+        id: review
+        with:
+          baseline: ${{ runner.temp }}/evidence/base.xml
+          original: ${{ runner.temp }}/evidence/first.xml
+          retry: ${{ runner.temp }}/evidence/retry.xml
+          gate: report
+      - name: Enforce both runs and complete evidence
+        if: >-
+          steps.baseline.outcome != 'success' || steps.first.outcome != 'success' ||
+          steps.retry.outcome != 'success' || steps.review.outputs.verdict != 'clear'
+        run: |
+          echo "::error::A test command failed or the reports need review. Inspect the summary and the original run."
+          exit 1
+
+  comment:
+    needs: analyze
+    if: >-
+      always() && !cancelled() &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    permissions:
+      pull-requests: write
+    uses: ./.github/workflows/pr-comment.yml
+    with:
+      report: ${{ needs.analyze.outputs.report }}
+      passed: ${{ needs.analyze.result == 'success' }}

@@ -1,0 +1,73 @@
+name: Update Rerun Review comment
+
+on:
+  workflow_call:
+    inputs:
+      report:
+        required: true
+        type: string
+      passed:
+        required: true
+        type: boolean
+
+permissions:
+  pull-requests: write
+
+jobs:
+  publish:
+    name: Update PR summary
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # This job has no checkout, does not execute PR code and accepts only bounded counts.
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          REPORT: ${{ inputs.report }}
+          PASSED: ${{ inputs.passed }}
+        with:
+          script: |
+            const {owner,repo}=context.repo
+            const pr=context.payload.pull_request
+            const issue_number=pr.number
+            const run=Number(process.env.GITHUB_RUN_ID)
+            const attempt=Number(process.env.GITHUB_RUN_ATTEMPT)
+            const marker='<!-- rerun-review-ai:v1 -->'
+            const { data: current }=await github.rest.pulls.get({owner,repo,pull_number:issue_number})
+            if(current.head.sha!==pr.head.sha || current.base.sha!==pr.base.sha) return
+            const comments=await github.paginate(github.rest.issues.listComments,{owner,repo,issue_number,per_page:100})
+            const previous=comments.find(c=>c.user?.login==='github-actions[bot]' && c.body?.startsWith(marker+'\n'))
+            const old=previous?.body.match(/"run":(\d+),"attempt":(\d+)/)
+            if(old && (+old[1]>run || (+old[1]===run && +old[2]>attempt))) return
+            const keys=['first','retry','firstFailures','retryFailures','missing','missingFailures','recovered','newFailures','retryOnly','skipped','ambiguous','base','added','removed','regressions']
+            let raw
+            try { raw=JSON.parse(process.env.REPORT) } catch {}
+            const valid=keys.every(k=> (['base','added','removed','regressions'].includes(k) && raw?.[k]===null) ||
+              (Number.isSafeInteger(raw?.[k]) && raw[k]>=0 && raw[k]<=4000))
+            const counts=valid ? Object.fromEntries(keys.map(k=>[k,raw[k]])) : null
+            const passed=Boolean(counts && process.env.PASSED==='true')
+            const record={run,attempt,head:pr.head.sha,base:pr.base.sha,passed,counts}
+            const link='https://github.com/'+owner+'/'+repo+'/actions/runs/'+run+'/attempts/'+attempt
+            const viewer='https://srinivasanb2004.github.io/rerun-review-ai/#pr='+owner+'/'+repo+'/'+issue_number
+            const lines=[marker,'<!-- rr-data:'+JSON.stringify(record)+' -->',
+              '## Rerun Review AI · '+(!counts?'Incomplete':passed?'Checks passed':'Needs review'),
+              '', 'PR head `'+pr.head.sha.slice(0,7)+'` · '+current.changed_files+' files changed · [Workflow run]('+link+')','']
+            if(counts){
+              const m=counts
+              lines.push('| Evidence | Count |','| --- | ---: |',
+                '| First run → retry | '+m.first+' → '+m.retry+' |',
+                '| Failures or errors | '+m.firstFailures+' → '+m.retryFailures+' |',
+                '| Missing from retry | '+m.missing+' ('+m.missingFailures+' originally failed) |',
+                '| Recovered / new failures | '+m.recovered+' / '+m.newFailures+' |',
+                '| Skipped / ambiguous / retry-only | '+m.skipped+' / '+m.ambiguous+' / '+m.retryOnly+' |')
+              if(m.base!==null) lines.push('| Base tests / added / removed | '+m.base+' / '+m.added+' / '+m.removed+' |',
+                '| Base passes now failing | '+m.regressions+' |')
+              lines.push('',passed?'All test commands passed and the comparison is clear.':'Check missing tests, changes in identity, test failures and command exits in the run summary.')
+            } else lines.push('The comparison did not produce valid counts. Open the workflow run to inspect setup and test output.')
+            if(!context.payload.repository.private) lines.push('', '[View PR evidence in Rerun Review AI]('+viewer+')')
+            const body=lines.join('\n')
+            if(previous) await github.rest.issues.updateComment({owner,repo,comment_id:previous.id,body})
+            else await github.rest.issues.createComment({owner,repo,issue_number,body})
