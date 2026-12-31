@@ -6,6 +6,14 @@
 
 ![A fictional checkout review with two passing criteria and three missing retry results](docs/images/workspace.png)
 
+## Automatic pull request checks
+
+**[See a real PR report](https://srinivasanb2004.github.io/rerun-review-ai/#pr=srinivasanb2004/rerun-review-ai/1)** · [Bot comment](https://github.com/srinivasanb2004/rerun-review-ai/pull/1#issuecomment-8250950245) · [Install in another repository](docs/github-actions.md)
+
+GitHub Actions tests the base once and the proposed merge twice. It compares JUnit results, flags missing or renamed tests, separates new failures from recoveries and updates one comment on same-repository PRs. The check uses deterministic test outcomes. The browser's optional MiniLM model assists with manual requirement matching.
+
+Open **PR reports** in the app to inspect a public report without a token. The viewer fetches public PR metadata and comments. It leaves your local review untouched. Fork PRs get a read-only Actions summary.
+
 ## Try it without uploading files
 
 The demo starts with two fictional checkout reports. Five tests failed in the original run. The retry lists two passes and zero failures. Select **Needs review** to identify all three missing results. Then choose **Try AI matching → Rank with local AI** to compare the selected requirement with the original tests.
@@ -52,7 +60,8 @@ Each report accepts 1–2,000 test cases and at most 2 MiB. A review accepts 1�
 
 | Command | Purpose |
 | --- | --- |
-| `npm.cmd run check` | Lint, unit tests, production build and default Chrome tests |
+| `npm.cmd run check` | Lint, unit and Action tests, production build and default Chrome tests |
+| `npm.cmd run test:action` | Exercise the CLI and bot comment logic |
 | `npm.cmd run build` | Type-check source and tests, then write `dist/` |
 | `npm.cmd run preview` | Serve the production build on loopback |
 | `npm.cmd run build:portable` | Generate `portable/Rerun-Review.html`, a self-contained keyword-only demo |

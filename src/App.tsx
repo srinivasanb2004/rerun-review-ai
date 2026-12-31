@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   ArrowRight,
   ArrowDown,
@@ -36,6 +36,8 @@ import { Dialog } from './components/Dialog'
 import { NewReview, Help, Export } from './components/Forms'
 import './App.css'
 import { ReviewHeader } from './components/ReviewHeader'
+import { PullRequestDialog } from './components/PullRequestDialog'
+import { fromFragment } from './core/pullRequest'
 import { Picker } from './components/Picker'
 
 const icons = {
@@ -70,11 +72,12 @@ const explanations: Record<Status, string> = {
     'The test identity or outcome is unclear. Inspect duplicate names and unsupported status fields.',
 }
 const tag = (i: number) => 'AC-' + String(i + 1).padStart(2, '0')
-type Modal = 'new' | 'help' | 'link' | 'export' | 'files' | 'reset' | null
+type Modal = 'new' | 'help' | 'link' | 'export' | 'files' | 'reset' | 'pr' | null
 export default function App() {
   const [r, set] = useState<Review>(() => sample())
+  const [prUrl, setPrUrl] = useState(() => fromFragment(location.hash) ?? '')
   const [index, pick] = useState(1),
-    [modal, show] = useState<Modal>(null)
+    [modal, show] = useState<Modal>(prUrl ? 'pr' : null)
   const [q, search] = useState(''),
     [filter, scope] = useState(false)
   const rows = evidence(r),
@@ -93,7 +96,24 @@ export default function App() {
   const failed = [...r.retry.values()].filter(issue).length
   const missing = rows.filter((x) => x.status === 'Missing').length
   const noResult = rows.filter((x) => x.status === 'Unlinked').length
-  const close = () => show(null)
+  useEffect(() => {
+    function openShared() {
+      const link = fromFragment(location.hash)
+      if (link) {
+        setPrUrl(link)
+        show('pr')
+      } else show((prev) => (prev === 'pr' ? null : prev))
+    }
+    window.addEventListener('hashchange', openShared)
+    return () => window.removeEventListener('hashchange', openShared)
+  }, [])
+  const close = () => {
+    if (modal === 'pr' && fromFragment(location.hash)) {
+      history.replaceState(null, '', location.pathname + location.search)
+      setPrUrl('')
+    }
+    show(null)
+  }
   function start(next: Review) {
     set(next)
     pick(next.sample ? 1 : 0)
@@ -110,7 +130,8 @@ export default function App() {
   }
   return (
     <>
-      <ReviewHeader onHelp={() => show('help')} onNew={() => show('new')} />
+      {modal === 'pr' && <PullRequestDialog key={prUrl} initial={prUrl} close={close} />}
+      <ReviewHeader onPR={() => show('pr')} onHelp={() => show('help')} onNew={() => show('new')} />
       <main className="wrap">
         <section className="between title">
           <div>

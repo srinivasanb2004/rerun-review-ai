@@ -1,6 +1,14 @@
-import { RotateCcw, Check, ShieldCheck, CircleHelp, Plus } from 'lucide-react'
+import { GitPullRequest, RotateCcw, Check, ShieldCheck, CircleHelp, Plus } from 'lucide-react'
 
-export function ReviewHeader({ onHelp, onNew }: { onHelp: () => void; onNew: () => void }) {
+export function ReviewHeader({
+  onHelp,
+  onNew,
+  onPR,
+}: {
+  onHelp: () => void
+  onNew: () => void
+  onPR: () => void
+}) {
   return (
     <header>
       <div className="wrap between">
@@ -16,6 +24,14 @@ export function ReviewHeader({ onHelp, onNew }: { onHelp: () => void; onNew: () 
             <ShieldCheck />
             On this device
           </span>
+          <button
+            className="plain pr-open"
+            aria-label="PR reports"
+            title="GitHub PR reports"
+            onClick={onPR}
+          >
+            <GitPullRequest /> <span>PR reports</span>
+          </button>
           <button className="plain how" aria-label="How it works" onClick={onHelp}>
             <CircleHelp />
             <span>How it works</span>

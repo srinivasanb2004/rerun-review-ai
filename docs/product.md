@@ -57,6 +57,6 @@ Use the named checklist to allocate investigation work. The default summary omit
 
 ## Scope and feedback
 
-Version 1 uses one confirmed original test per requirement. It does not run CI, inspect source assertions, certify release readiness, retain history or provide collaboration. The reports must come from comparable revisions and environments.
+The app uses one confirmed original test per requirement. The [GitHub integration](github-actions.md) separately runs the unit suite on PRs and displays a counts-only report. It cannot inspect source assertions or certify release readiness. Local reviews are discarded when the tab reloads. The reports must come from comparable revisions and environments.
 
 For an independent evaluation, give a teammate only the fictional sample files. Ask them to find missing results, explain a skip, correct a wrong link and produce an export without names. Record elapsed time and mistakes. Separate real user observations from the automated results in [validation](validation.md).

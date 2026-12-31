@@ -53,3 +53,9 @@ The worker is created on demand for at most 200 distinct original tests and term
 `npm.cmd run model:prepare` checks the manifest digests and downloads any missing or mismatched assets. The project ignores `public/models` in Git. Vite detects the prepared revision and file set at startup. Prepared builds serve model assets and the installed ONNX runtime locally. Unprepared builds request the pinned model revision from Hugging Face only when AI is activated. The model host may cache those assets in the browser. The application saves no report content to browser storage.
 
 The production directory can be served over HTTP from a static host. A build prepared with local weights includes those files in `dist/models`. Review the model terms and third-party notices before distributing such a build. The source ZIP excludes generated output and model weights. The portable HTML contains the keyword workflow only.
+
+## GitHub Actions and public PR reports
+
+The [PR workflow](../.github/workflows/pr-analysis.yml) checks out the base and proposed merge in separate paths, runs the base once and the candidate twice, then invokes [action.yml](../action.yml). Node 24 loads the browser parser with a jsdom DOMParser. The pure comparison in [ci.ts](../src/core/ci.ts) computes count deltas. The [comment workflow](../.github/workflows/pr-comment.yml) consumes bounded counts in an isolated job. See [configuration and limits](github-actions.md).
+
+[PullRequestDialog](../src/components/PullRequestDialog.tsx) is independent of the local review state. [pullRequest.ts](../src/core/pullRequest.ts) validates public URLs and the bot payload, compares commit IDs and builds links only to GitHub. A shared PR fragment or an explicit lookup triggers the public GitHub requests. The local review flow works without those requests.
