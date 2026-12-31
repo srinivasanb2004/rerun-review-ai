@@ -1,7 +1,7 @@
 import type { Metrics } from './ci'
 import { verdict } from './ci'
 
-export const samplePr = 'https://github.com/srinivasanb2004/rerun-review-ai/pull/1'
+export const samplePr = 'https://github.com/srinivasanb2004/rerun-review-ai/pull/2'
 
 export type PullRequest = { repository: string; number: number; url: string }
 const invalid =
@@ -29,7 +29,9 @@ export function fromFragment(hash: string) {
   }
 }
 
+type CodeCounts = { files: number; lines: number; groups: number; total: number; blockers: number }
 type RecordData = {
+  code?: CodeCounts | null
   run: number
   attempt: number
   head: string
@@ -104,6 +106,19 @@ export function readRecord(comment: {
       return null
     if (data.counts !== null && !validCounts(data.counts)) return null
     if (data.passed && (!data.counts || verdict(data.counts) !== 'clear')) return null
+    if (data.code !== undefined && data.code !== null) {
+      const { files, lines, groups, total, blockers } = data.code
+      if (
+        ![files, lines, groups, total, blockers].every(count) ||
+        files > 80 ||
+        groups > 48 ||
+        total > lines ||
+        blockers > total ||
+        (data.passed && blockers > 0) ||
+        (lines > 0 && (!files || !groups))
+      )
+        return null
+    }
     return data
   } catch {
     return null
@@ -125,6 +140,48 @@ async function get(path: string, signal: AbortSignal) {
     throw Error('GitHub limited anonymous requests. Open the PR directly or try again later.')
   if (!response.ok) throw Error('GitHub is unavailable. Try again later.')
   return response.json()
+}
+
+type InlineNote = {
+  id: number
+  path: string
+  line: number
+  label: string
+  problem: string
+  fix: string
+}
+
+export function parseInline(value: unknown, head: string): InlineNote | null {
+  if (!value || typeof value !== 'object') return null
+  const item = value as {
+    user?: { login?: unknown }
+    commit_id?: unknown
+    original_commit_id?: unknown
+    side?: unknown
+    path: string
+    id: number
+    line: number
+    body: string
+  }
+  if (
+    item.user?.login !== 'github-actions[bot]' ||
+    (item.original_commit_id ?? item.commit_id) !== head ||
+    item.side !== 'RIGHT' ||
+    !natural(item.line) ||
+    !natural(item.id) ||
+    typeof item.path !== 'string' ||
+    item.path.length > 240 ||
+    typeof item.body !== 'string' ||
+    item.body.length > 1200
+  )
+    return null
+  const matches =
+    /^<!-- rr-inline:v1 -->\n\*\*(AI suggestion|AI review · lint confirmed|Lint error)\*\*\n\n`([^`\n]+)`\n\nSuggested fix · `([^`\n]+)`$/.exec(
+      item.body,
+    )
+  if (!matches) return null
+  const [, label, problem, fix] = matches
+  return { id: item.id, path: item.path, line: item.line, label, problem, fix }
 }
 
 export async function loadPullRequest(input: string, signal: AbortSignal) {
@@ -155,11 +212,33 @@ export async function loadPullRequest(input: string, signal: AbortSignal) {
     throw Error(
       'No Rerun Review report found. Check the Actions tab. The run may still be starting, or this PR may use read-only checks.',
     )
+  const stale =
+    record.head !== data.head.sha || (data.state === 'open' && record.base !== data.base.sha)
+  const notes: InlineNote[] = []
+  if (!stale && record.code?.total) {
+    try {
+      const comments = await get(
+        pr.repository +
+          '/pulls/' +
+          pr.number +
+          '/comments?per_page=100&sort=created&direction=desc',
+        signal,
+      )
+      if (Array.isArray(comments))
+        for (const comment of comments) {
+          const note = parseInline(comment, record.head)
+          if (note) notes.push(note)
+          if (notes.length >= Math.min(12, record.code.total)) break
+        }
+    } catch {
+      // The summary remains useful even if GitHub limits the extra inline lookup.
+    }
+  }
   return {
     ...pr,
     ...record,
-    stale:
-      record.head !== data.head.sha || (data.state === 'open' && record.base !== data.base.sha),
+    notes,
+    stale,
     runUrl:
       'https://github.com/' +
       pr.repository +

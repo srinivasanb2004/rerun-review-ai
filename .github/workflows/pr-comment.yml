@@ -6,6 +6,10 @@ on:
       report:
         required: true
         type: string
+      line_review:
+        required: false
+        type: string
+        default: ''
       passed:
         required: true
         type: boolean
@@ -23,10 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      # This job has no checkout, does not execute PR code and accepts only bounded counts.
+      # This job has no checkout, does not execute PR code and rechecks proposed lines against the diff.
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           REPORT: ${{ inputs.report }}
+          LINE_REVIEW: ${{ inputs.line_review }}
           PASSED: ${{ inputs.passed }}
         with:
           script: |
@@ -49,7 +54,42 @@ jobs:
               (Number.isSafeInteger(raw?.[k]) && raw[k]>=0 && raw[k]<=4000))
             const counts=valid ? Object.fromEntries(keys.map(k=>[k,raw[k]])) : null
             const passed=Boolean(counts && process.env.PASSED==='true')
-            const record={run,attempt,head:pr.head.sha,base:pr.base.sha,passed,counts}
+            // Accept only bounded output. Recheck the PR diff in this job without executing it.
+            let source
+            try { source=JSON.parse(process.env.LINE_REVIEW) } catch {}
+            const ready=['lines','files','groups','total','blockers'].every(k=>Number.isInteger(source?.[k])&&source[k]>=0&&source[k]<=10000)
+            const code=ready?{lines:source.lines,files:source.files,groups:source.groups,total:source.total,blockers:source.blockers}:null
+            if(code && Array.isArray(source.items) && source.items.length){
+              const ref={owner,repo,pull_number:issue_number,per_page:100}
+              const files=await github.paginate(github.rest.pulls.listFiles,ref)
+              const seen=await github.paginate(github.rest.pulls.listReviewComments,ref)
+              const notes=[]
+              const safe=s=>typeof s==='string'&&s.length>0&&s.length<=360&&!/[\x00-\x1f<>`@\u202a-\u202e\u2066-\u2069]|https?:|www\./i.test(s)
+              for(const f of source.items.slice(0,12)){
+                if(!safe(f?.problem)||!safe(f.fix)||!Number.isInteger(f.line)||!['model','both','lint'].includes(f.origin))continue
+                const file=files.find(x=>x.filename===f.path)
+                if(!file?.patch)continue
+                let cursor=0,validLine=false
+                for(const raw of file.patch.split('\n')){
+                  const header=/^@@ -\d+(?:,\d+)? \+(\d+)/.exec(raw)
+                  if(header){cursor=Number(header[1]);continue}
+                  if(raw.startsWith('+')&&cursor===f.line)validLine=true
+                  if(/^[+ ]/.test(raw))cursor++
+                }
+                if(!validLine)continue
+                const label={model:'AI suggestion',both:'AI review · lint confirmed',lint:'Lint error'}[f.origin]
+                const body='<!-- rr-inline:v1 -->\n**'+label+'**\n\n`'+f.problem+'`\n\nSuggested fix · `'+f.fix+'`'
+                if(seen.some(c=>c.user?.login==='github-actions[bot]'&&c.path===f.path&&c.line===f.line&&(c.original_commit_id??c.commit_id)===pr.head.sha&&c.body?.startsWith('<!-- rr-inline:v1 -->')))continue
+                notes.push({path:file.filename,line:f.line,side:'RIGHT',body})
+              }
+              if(notes.length){
+                const latest=await github.rest.pulls.get({owner,repo,pull_number:issue_number})
+                if(latest.data.head.sha!==pr.head.sha)return
+                await github.rest.pulls.createReview({owner,repo,pull_number:issue_number,commit_id:pr.head.sha,
+                  event:'COMMENT',body:'Rerun Review AI · Check the inline suggestions against the intended behavior. Model suggestions are advisory.',comments:notes})
+              }
+            }
+            const record={run,attempt,head:pr.head.sha,base:pr.base.sha,passed,counts,code}
             const link='https://github.com/'+owner+'/'+repo+'/actions/runs/'+run+'/attempts/'+attempt
             const viewer='https://srinivasanb2004.github.io/rerun-review-ai/#pr='+owner+'/'+repo+'/'+issue_number
             const lines=[marker,'<!-- rr-data:'+JSON.stringify(record)+' -->',
@@ -65,8 +105,12 @@ jobs:
                 '| Skipped / ambiguous / retry-only | '+m.skipped+' / '+m.ambiguous+' / '+m.retryOnly+' |')
               if(m.base!==null) lines.push('| Base tests / added / removed | '+m.base+' / '+m.added+' / '+m.removed+' |',
                 '| Base passes now failing | '+m.regressions+' |')
-              lines.push('',passed?'All test commands passed and the comparison is clear.':'Check missing tests, changes in identity, test failures and command exits in the run summary.')
+              lines.push('',passed?'All test commands passed and the comparison is clear.':'Inspect the test, build and code review checks in the workflow run.')
             } else lines.push('The comparison did not produce valid counts. Open the workflow run to inspect setup and test output.')
+            if(code) lines.push('', '### AI line review',code.lines?
+              'Qwen2.5-Coder reviewed '+code.lines+' changed lines across '+code.files+' source files. '+code.total+' findings, including '+code.blockers+(code.blockers===1?' blocking lint error.':' blocking lint errors.')+' Model suggestions are advisory.':
+              'No supported source lines were added.',
+              '[Inspect the diff](https://github.com/'+owner+'/'+repo+'/pull/'+issue_number+'/files)')
             if(!context.payload.repository.private) lines.push('', '[View PR evidence in Rerun Review AI]('+viewer+')')
             const body=lines.join('\n')
             if(previous) await github.rest.issues.updateComment({owner,repo,comment_id:previous.id,body})
