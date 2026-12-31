@@ -14,7 +14,7 @@
     "check": "npm run lint && npm test && npm run test:action && npm run build && npm run test:ui",
     "model:prepare": "node scripts/prepare-model.mjs",
     "review:ci": "node ci/analyze.mjs",
-    "test:action": "node --test tests/ci/action.test.mjs"
+    "test:action": "node --test tests/ci/*.test.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
