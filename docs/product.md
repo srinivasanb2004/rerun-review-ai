@@ -50,7 +50,7 @@ Use the named checklist to allocate investigation work. The default summary omit
 | --- | --- |
 | 0–20 s | Open the partial retry. “Zero failures, but only two of five original tests came back.” |
 | 20–40 s | Select **Needs review** and inspect **Reject an expired coupon**. Show the missing result. |
-| 40–65 s | Open **Change**, rank locally and inspect the two coupon tests. Close with Escape to preserve the existing link. |
+| 40–65 s | Choose **Try AI matching → Rank with local AI** and inspect the two coupon tests. Close with Escape to preserve the existing link. |
 | 65–85 s | Open **Run details** and expand the original failures absent from the retry. |
 | 85–105 s | Choose **New review → Mixed results**. Contrast failed, skipped and missing outcomes. |
 | 105–120 s | Preview the counts-only summary, switch to the follow-up checklist and show the three named actions. |

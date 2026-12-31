@@ -19,6 +19,7 @@ import {
   Search,
   RotateCcw,
   ClipboardList,
+  Sparkles,
 } from 'lucide-react'
 import { sample } from './core/sample'
 import {
@@ -205,10 +206,18 @@ export default function App() {
                     ' a matching retry record. A missing result does not count as a pass.'
                   : 'Review each linked test and verify the run details before sharing your summary.')}
           </span>
-          <button className="plain" onClick={() => show('files')}>
-            Run details
-            <ChevronRight />
-          </button>
+          <div className="notice-actions">
+            {r.sample && current && import.meta.env.MODE !== 'portable' && (
+              <button className="plain" onClick={() => show('link')}>
+                <Sparkles />
+                Try AI matching
+              </button>
+            )}
+            <button className="plain" onClick={() => show('files')}>
+              Run details
+              <ChevronRight />
+            </button>
+          </div>
         </div>
         <div className="layout">
           <section className="card list">
@@ -325,7 +334,16 @@ export default function App() {
             )}
           </section>
         </div>
-        <footer>Session only · Reloading clears your review. Export before leaving.</footer>
+        <footer>
+          <span>Session only · Reloading clears your review. Export before leaving.</span>
+          <a
+            href="https://github.com/srinivasanb2004/rerun-review-ai"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View on GitHub <ArrowUpRight />
+          </a>
+        </footer>
       </main>
       {modal === 'new' && <NewReview close={close} start={start} />}
       {modal === 'help' && <Help close={close} />}

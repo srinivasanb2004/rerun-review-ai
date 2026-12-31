@@ -48,3 +48,47 @@ p.warning,
 .ai button:disabled {
   cursor: default;
 }
+.notice-actions {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 20px;
+}
+.notice-actions button.plain {
+  margin: 0;
+  gap: 5px;
+}
+.notice-actions button.plain:only-child {
+  margin-left: auto;
+}
+footer {
+  display: flex;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+footer a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  gap: 2px;
+  text-underline-offset: 3px;
+}
+footer svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 570px) {
+  .notice-actions {
+    margin: 4px 0 0 27px;
+    flex-wrap: wrap;
+    max-width: calc(100% - 27px);
+    gap: 4px 14px;
+  }
+  .notice-actions button.plain {
+    font-size: 0.85rem;
+    min-height: 32px;
+  }
+}

@@ -1,14 +1,22 @@
 # Rerun Review AI
 
+**[Open the live demo](https://srinivasanb2004.github.io/rerun-review-ai/)** · [Two-minute walkthrough](docs/product.md#two-minute-demonstration) · [Measured results](docs/validation.md) · [Build status](https://github.com/srinivasanb2004/rerun-review-ai/actions/workflows/pages.yml)
+
 **A green retry can still leave three failures unaccounted for.** Compare two JUnit XML reports, check each acceptance criterion against a test you choose, and export the remaining work. This is a browser application for developers and QA reviewers. It runs without a backend, paid API, account or database.
 
 ![A fictional checkout review with two passing criteria and three missing retry results](docs/images/workspace.png)
+
+## Try it without uploading files
+
+The demo starts with two fictional checkout reports. Five tests failed in the original run. The retry lists two passes and zero failures. Select **Needs review** to identify all three missing results. Then choose **Try AI matching → Rank with local AI** to compare the selected requirement with the original tests.
+
+The first online ranking downloads about 45 MB of browser runtime and MiniLM assets. The browser runs inference locally. Review data stays in memory. AI suggests tests and you decide whether to link them. On a small synthetic exercise, MiniLM placed the intended answer in its first three suggestions for 14 of 15 matchable examples. It also offered a wrong suggestion for one of five examples without a match.
 
 ## Run it on Windows
 
 If the app is running, use [localhost:5173](http://localhost:5173/). To reopen it later, double-click **Start Rerun Review.cmd** in this folder. Keep the terminal open while using the app. The launcher opens the local address chosen by Vite. Press Ctrl+C in that terminal to stop it.
 
-The prepared workspace includes dependencies and a local copy of MiniLM. The source ZIP excludes both. Extract the ZIP before using the launcher. It installs locked dependencies when `node_modules` is absent. A fresh installation requires internet. Node.js 26.13 and npm 11.20 were used here.
+A fresh clone or source ZIP excludes dependencies and model weights. Extract the ZIP before using the launcher. It installs locked dependencies when `node_modules` is absent. A fresh installation requires internet. Node.js 26.13 and npm 11.20 were used here.
 
 ### Start a fresh copy manually
 
@@ -51,6 +59,12 @@ Each report accepts 1–2,000 test cases and at most 2 MiB. A review accepts 1�
 | `npm.cmd run model:prepare` | Download or recheck the pinned model files |
 
 Chrome is used by default for browser tests. To use an installed Edge instead, set `$env:RR_BROWSER='msedge'`. The three model checks require explicit flags. See [validation and measured results](docs/validation.md).
+
+## Publishing and development notes
+
+The [Pages workflow](.github/workflows/pages.yml) runs on pushes to `main`. It installs the lockfile, lints, runs unit tests, builds, tests the production workflow in Chrome and publishes `dist/` only after the checks pass. The hosted build loads model assets on demand. Real CI files should stay outside this repository.
+
+Built with Codex for the Build with Codex challenge. Codex assisted with product design, implementation, tests, documentation and deployment. The [project brief](docs/product.md) describes the review problem and how to demonstrate it.
 
 ## Project guide
 

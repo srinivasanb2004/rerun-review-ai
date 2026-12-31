@@ -24,7 +24,9 @@ test('opt-in MiniLM ranking with fictional data', async ({ page }) => {
     )
   }
   await page.goto('/')
-  await page.getByText('Change', { exact: true }).click()
+  await page.getByRole('button', { name: 'Try AI matching' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Reject an expired coupon')
+  expect(external).toEqual([])
   const now = Date.now()
   await page.getByText('Rank with local AI').click()
   const status = page.getByRole('status')

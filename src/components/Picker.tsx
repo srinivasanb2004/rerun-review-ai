@@ -89,7 +89,7 @@ export function Picker({
             <p className="small">
               {import.meta.env.RR_LOCAL_MODEL
                 ? 'MiniLM runs from this installation.'
-                : 'Downloads MiniLM from Hugging Face on first use.'}{' '}
+                : 'First use downloads about 45 MB, including MiniLM from Hugging Face and the local runtime.'}{' '}
               Only names and the criterion go to the local worker. Suggestions never confirm a link.
             </p>
           </>
