@@ -22,3 +22,13 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local data and generated results
+.env
+.env.*
+!.env.example
+reports/
+coverage/
+test-results/
+playwright-report/
+portable/
