@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Checkout" tests="4">
+  <testcase classname="CheckoutFlow" name="apply_valid_coupon"></testcase>
+  <testcase classname="CheckoutFlow" name="reject_expired_coupon"><failure/></testcase>
+  <testcase classname="CheckoutFlow" name="preserve_cart_on_refresh"><skipped/></testcase>
+  <testcase classname="CheckoutFlow" name="display_delivery_fee"></testcase>
+</testsuite>

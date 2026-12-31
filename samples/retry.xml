@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Checkout" tests="2">
+  <testcase classname="CheckoutFlow" name="apply_valid_coupon"></testcase>
+  <testcase classname="CheckoutFlow" name="display_delivery_fee"></testcase>
+</testsuite>

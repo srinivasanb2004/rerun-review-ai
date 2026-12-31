@@ -1,17 +1,23 @@
 {
   "name": "rerun-practice",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "vitest run",
+    "test:ui": "playwright test",
+    "build:portable": "vite build --mode portable && node scripts/inline.mjs",
+    "check": "npm run lint && npm test && npm run build && npm run test:ui"
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "@huggingface/transformers": "3.8.1",
+    "lucide-react": "0.560.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -20,6 +26,9 @@
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.98.0",
     "typescript": "~7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "@playwright/test": "1.66.1",
+    "vitest": "4.1.12",
+    "jsdom": "27.4.0"
   }
 }

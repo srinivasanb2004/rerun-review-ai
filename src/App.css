@@ -1,17 +1,1 @@
-main {
-  max-width: 860px;
-  margin: 64px auto;
-  padding: 0 24px;
-}
-
-h1 {
-  color: #324fc3;
-}
-
-section {
-  margin-top: 28px;
-  padding: 32px;
-  background: white;
-  border: 1px solid #dce3eb;
-  border-radius: 14px;
-}
+/* Controls for comparing reports and reviewing unresolved tests */

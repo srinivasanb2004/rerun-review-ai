@@ -1,0 +1,5 @@
+Apply a valid coupon
+Reject an expired coupon
+Keep cart items after refresh
+Display the delivery fee
+Allow guest checkout
