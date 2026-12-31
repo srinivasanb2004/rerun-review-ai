@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react'
 import {
   ArrowUpRight,
   GitPullRequest,
+  CodeXml,
   RefreshCw,
   CircleCheck,
   Info,
@@ -38,9 +39,59 @@ function ReportCard({ report }: { report: PRReport }) {
       ) : !m ? (
         <p>GitHub did not produce a valid comparison. Check the workflow log.</p>
       ) : !good ? (
-        <p>Inspect the test commands and evidence in GitHub before merging.</p>
+        <p>Inspect the test and code checks on GitHub before merging.</p>
       ) : (
         <p>Both runs passed with the same test identities.</p>
+      )}
+      {report.code && !report.stale && (
+        <section className="code-findings" aria-label="AI line review">
+          <div className="between">
+            <strong>
+              <CodeXml /> AI line review
+            </strong>
+            <a href={report.url + '/files'} target="_blank" rel="noreferrer">
+              View diff <ArrowUpRight />
+            </a>
+          </div>
+          {report.code.lines === 0 ? (
+            <p>No supported source additions.</p>
+          ) : (
+            <>
+              <p>
+                Qwen2.5-Coder reviewed {report.code.lines} changed lines in {report.code.files}{' '}
+                {report.code.files === 1 ? 'file' : 'files'}.
+              </p>
+              <div className="code-counts">
+                <span>
+                  {report.code.total} {report.code.total === 1 ? 'finding' : 'findings'}
+                </span>
+                <span>
+                  {report.code.blockers} blocking lint{' '}
+                  {report.code.blockers === 1 ? 'error' : 'errors'}
+                </span>
+              </div>
+              {report.notes.map((note) => (
+                <details key={note.id} className="code-note">
+                  <summary>
+                    {note.path}:{note.line}
+                  </summary>
+                  <small>{note.label}</small>
+                  <p>{note.problem}</p>
+                  <p>
+                    <b>Suggested fix</b> · {note.fix}
+                  </p>
+                  <a href={report.url + '#discussion_r' + note.id} target="_blank" rel="noreferrer">
+                    Open inline comment <ExternalLink />
+                  </a>
+                </details>
+              ))}
+              {report.notes.length < report.code.total && (
+                <p>See the GitHub diff and run summary for all findings.</p>
+              )}
+              <small>AI suggestions are advisory. Check the code before applying a fix.</small>
+            </>
+          )}
+        </section>
       )}
       {m && (
         <>

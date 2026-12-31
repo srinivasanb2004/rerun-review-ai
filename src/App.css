@@ -192,3 +192,43 @@ footer svg {
     display: none;
   }
 }
+
+.code-findings {
+  margin: 16px 0;
+  padding: 13px;
+  border: 1px solid #d8e1fa;
+  background: #f7f9ff;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+.code-findings strong,
+.code-counts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.code-findings .between {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.code-findings p {
+  margin: 8px 0;
+}
+.code-counts {
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.code-note {
+  margin-bottom: 10px;
+}
+.code-note summary {
+  font:
+    600 0.82rem/1.5 Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.code-note p {
+  white-space: pre-wrap;
+}

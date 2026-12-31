@@ -79,7 +79,7 @@ jobs:
                 if(!validLine)continue
                 const label={model:'AI suggestion',both:'AI review · lint confirmed',lint:'Lint error'}[f.origin]
                 const body='<!-- rr-inline:v1 -->\n**'+label+'**\n\n`'+f.problem+'`\n\nSuggested fix · `'+f.fix+'`'
-                if(seen.some(c=>c.user?.login==='github-actions[bot]'&&c.path===f.path&&c.line===f.line&&c.commit_id===pr.head.sha&&c.body?.startsWith('<!-- rr-inline:v1 -->')))continue
+                if(seen.some(c=>c.user?.login==='github-actions[bot]'&&c.path===f.path&&c.line===f.line&&(c.original_commit_id??c.commit_id)===pr.head.sha&&c.body?.startsWith('<!-- rr-inline:v1 -->')))continue
                 notes.push({path:file.filename,line:f.line,side:'RIGHT',body})
               }
               if(notes.length){

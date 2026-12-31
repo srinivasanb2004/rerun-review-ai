@@ -142,6 +142,9 @@ jobs:
             done
             curl -fsS http://127.0.0.1:8321/health
           fi
+          if [[ "${{ steps.plan.outputs.groups }}" != 0 ]] && ! git diff --quiet "$BASE_SHA...$HEAD_SHA" -- ci/line-review.mjs tests/ci/model-examples.mjs; then
+            node tests/ci/model-examples.mjs
+          fi
           node ci/line-review.mjs
       - name: Require complete analysis and clean diagnostics
         if: steps.infer.outcome != 'success' || steps.infer.outputs.review == ''

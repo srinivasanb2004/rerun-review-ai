@@ -109,3 +109,41 @@ test('read-only PRs without a report point to the Actions tab', async ({ page })
   await page.goto('/' + hash)
   await expect(page.getByRole('alert')).toContainText('Actions tab')
 })
+
+test('AI report shows the current line, repair and direct GitHub thread only', async ({ page }) => {
+  await mock(page)
+  const code = { files: 1, lines: 30, groups: 1, total: 1, blockers: 0 }
+  const user = { login: 'github-actions[bot]' }
+  const item = {
+    user,
+    id: 52,
+    line: 10,
+    side: 'RIGHT',
+    path: 'src/amount.ts',
+    commit_id: head,
+    body: '<!-- rr-inline:v1 -->\n**AI suggestion**\n\n`Incorrect result for a negative amount`\n\nSuggested fix · `Return the signed difference.`',
+  }
+  await page.route('**/issues/12/comments**', (route) =>
+    route.fulfill({
+      json: [
+        { user, body: body.replace(JSON.stringify(entry), JSON.stringify({ ...entry, code })) },
+      ],
+    }),
+  )
+  await page.route('**/pulls/12/comments**', (route) =>
+    route.fulfill({ json: [{ ...item, path: 'old.ts', original_commit_id: base }, item] }),
+  )
+  await page.goto('/' + hash)
+  await expect(page.getByLabel('AI line review')).toContainText('30 changed lines')
+  await expect(page.getByLabel('AI line review')).not.toContainText('old.ts')
+  await page.getByText('src/amount.ts:10').click()
+  await expect(page.getByText(/Return the signed difference/)).toBeVisible()
+  await expect(page.getByText('Open inline comment')).toHaveAttribute(
+    'href',
+    url + '#discussion_r52',
+  )
+  await page.setViewportSize({ width: 360, height: 780 })
+  expect(await page.locator('dialog').evaluate((n) => n.scrollWidth <= n.clientWidth + 1)).toBe(
+    true,
+  )
+})

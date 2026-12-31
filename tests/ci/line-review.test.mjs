@@ -117,11 +117,29 @@ test('requires an exact expression, a specific input and different outcomes', ()
 test('translates a grounded model response into a line-specific counterexample', async (t) => {
   t.mock.method(globalThis, 'fetch', async (_url, opts) => {
     const body = JSON.parse(opts.body)
-    assert.ok(
-      body.response_format.json_schema.schema.properties.findings.items.required.includes(
-        'expression',
-      ),
-    )
+    const fields = body.response_format.json_schema.schema.properties.findings.items.required
+    if (fields.includes('problem')) {
+      return Response.json({
+        choices: [
+          {
+            finish_reason: 'stop',
+            message: {
+              content: JSON.stringify({
+                findings: [
+                  {
+                    line: 2,
+                    problem: 'Adds the operands instead of subtracting.',
+                    fix: 'Subtract b.',
+                  },
+                ],
+              }),
+            },
+          },
+        ],
+      })
+    }
+    assert.ok(fields.includes('expression'))
+    assert.match(body.messages[1].content, /Adds the operands/)
     const content = JSON.stringify({
       findings: [counterexample, { ...counterexample, expression: 'wrong' }],
     })
@@ -196,6 +214,10 @@ test('creates a right-side inline comment at the exact head commit and avoids du
     user: { login: 'github-actions[bot]' },
   }
   assert.equal((await post([previous])).reviews.length, 0)
+  assert.equal(
+    (await post([{ ...previous, original_commit_id: 'b'.repeat(40) }])).reviews.length,
+    1,
+  )
   assert.equal((await post([{ ...previous, commit_id: 'b'.repeat(40) }])).reviews.length, 1)
 })
 test('the publisher independently rejects off-diff and unsafe comments', async () => {
