@@ -28,6 +28,10 @@ for (const [kind, expression] of [
   const label = kind + ' example: ' + (result ? 'matched expectation' : 'did not match expectation')
   console.log(label)
   summary.push('- ' + label)
+  if (result && kind === 'Faulty') {
+    const item = findings.find((f) => f.line === 3)
+    summary.push('  - Line 3 · `' + item.problem + ' ' + item.fix + '`')
+  }
 }
 if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n')

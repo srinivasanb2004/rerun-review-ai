@@ -8,7 +8,7 @@ The prepared Windows workspace ran Node.js 26.13.0, npm 11.20.0, Vite 8.4.6, Vit
 | --- | --- |
 | Oxlint and TypeScript production build | Passed |
 | Unit tests | 59 passed across four files |
-| Action and bot tests | 19 passed, covering comparison, diff locations, model validation, stale runs and inline comments |
+| Action and bot tests | 21 passed, covering comparison, diff locations, model validation, stale runs and inline comments |
 | Browser workflows | 18 passed, including PR line details, both live model cases and the synthetic benchmark |
 | External requests blocked in the two AI workflows | Local MiniLM ranked the expired-coupon test first and returned no candidates for an unrelated weather request |
 | Unavailable model | Manual selection remained usable after the worker request was blocked |
@@ -24,7 +24,7 @@ The prepared Windows workspace ran Node.js 26.13.0, npm 11.20.0, Vite 8.4.6, Vit
 
 [PR #2](https://github.com/srinivasanb2004/rerun-review-ai/pull/2) exercised the required checks with two temporary, unused fixtures. On [revision 75d716f](https://github.com/srinivasanb2004/rerun-review-ai/actions/runs/52951709412) all 56 Vitest tests passed twice. GitHub still returned a blocked merge state. The line check and lint job identified a [comparison against NaN](https://github.com/srinivasanb2004/rerun-review-ai/pull/2#discussion_r5108508507). The model independently spotted [addition inside a subtraction function](https://github.com/srinivasanb2004/rerun-review-ai/pull/2#discussion_r5108508570). The viewer displayed both comments on the correct lines.
 
-The first model prompt also produced false positives on valid code. [A stricter single-pass version](https://github.com/srinivasanb2004/rerun-review-ai/actions/runs/52952368569) suppressed the spurious reports and missed the arithmetic mistake. The current implementation first locates a possible defect and then asks for an exact expression and a counterexample. When the reviewer changes, the workflow checks a faulty and a corrected example against the actual model. See the AI job summary for both outcomes. These examples test functional behavior. They are too few to measure accuracy.
+The first model prompt also produced false positives on valid code. [A stricter single-pass version](https://github.com/srinivasanb2004/rerun-review-ai/actions/runs/52952368569) suppressed the spurious reports and missed the arithmetic mistake. The reviewer now locates a possible defect before asking for an exact expression and a counterexample. A local replay showed that even a plausible fix can come with an incorrect result. The numeric check recomputes simple arithmetic and rejects repairs that fail the proposed example. Other model claims still need human judgment. When the reviewer changes, the workflow checks a faulty and a corrected example against the actual model. See the AI job summary for both outcomes. These examples test functional behavior. They are too few to measure accuracy.
 
 ## What the model comparison shows
 

@@ -101,7 +101,7 @@ const counterexample = {
   input: 'difference(7, 2)',
   actual: '9',
   expected: '5',
-  fix: 'Return a - b.',
+  fix: 'return a - b',
 }
 test('requires an exact expression, a specific input and different outcomes', () => {
   for (const change of [
@@ -113,6 +113,41 @@ test('requires an exact expression, a specific input and different outcomes', ()
     { fix: 'Change indentation.' },
   ])
     assert.equal(groundedFinding(arithmetic, { ...counterexample, ...change }), null)
+})
+test('checks a proposed repair and computes small numeric counterexamples without executing code', () => {
+  const wrong = { ...counterexample, actual: 'errors' }
+  assert.equal(
+    groundedFinding(arithmetic, wrong)?.problem,
+    'For difference(7, 2), expected 5 but got 9.',
+  )
+  for (const change of [
+    { fix: 'return a + b' },
+    { fix: 'return a * b' },
+    { fix: 'run()' },
+    { input: 'other(2, 1)' },
+    { input: 'difference(7, 0)' },
+    { expected: 'incorrect' },
+  ]) {
+    assert.equal(groundedFinding(arithmetic, { ...wrong, ...change }), null)
+  }
+})
+test('rejects code fragments presented as observed values', () => {
+  const b = splitPatch('app.ts', '@@ -0,0 +1 @@\n+  return amount')[0]
+  const item = {
+    ...counterexample,
+    expression: 'amount',
+    line: 1,
+    input: 'amount = 1',
+    actual: '1',
+    expected: '0',
+  }
+  assert.ok(groundedFinding(b, item))
+  for (const change of [
+    { actual: 'await page.goto()' },
+    { expected: 'if (!files.every(count))' },
+    { input: 'await mock(page)' },
+  ])
+    assert.equal(groundedFinding(b, { ...item, ...change }), null)
 })
 test('translates a grounded model response into a line-specific counterexample', async (t) => {
   t.mock.method(globalThis, 'fetch', async (_url, opts) => {
@@ -152,7 +187,7 @@ test('translates a grounded model response into a line-specific counterexample',
       line: 2,
       origin: 'model',
       problem: 'For difference(7, 2), expected 5 but got 9.',
-      fix: 'Return a - b.',
+      fix: 'return a - b',
     },
   ])
   assert.equal(result.blockers, 0)
