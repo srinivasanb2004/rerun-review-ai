@@ -28,9 +28,12 @@ export function parseReport(xml: string): Report {
     throw Error('Expected 1 to 2,000 test cases per report.')
   const report: Report = new Map()
   for (const node of nodes) {
+    if (node.parentElement?.localName !== 'testsuite')
+      throw Error('Each test must be a direct child of a test suite.')
     const path: string[] = []
-    for (let p = node.parentElement; p; p = p.parentElement) {
+    for (let p: Element | null = node.parentElement; p; p = p.parentElement) {
       if (p.localName === 'testsuite') path.unshift(readField(p, 'name'))
+      else if (p.localName !== 'testsuites') throw Error('Unexpected wrapper around a test suite.')
       if (path.length > 20) throw Error('More than 20 nested suites.')
     }
     const group = readField(node, 'classname'),
@@ -42,6 +45,9 @@ export function parseReport(xml: string): Report {
     const status = (node.getAttribute('status') || '').toLowerCase()
     const flags = markers.filter((k) => ['failure', 'error', 'skipped'].includes(k))
     const uncertain =
+      Array.from(node.childNodes).some(
+        (child) => (child.nodeType === 3 || child.nodeType === 4) && child.textContent?.trim(),
+      ) ||
       report.has(id) ||
       markers.some((k) => !supported.includes(k)) ||
       flags.length > 1 ||

@@ -45,13 +45,11 @@ test('invalid input leaves sample intact', async ({ page }) => {
   await page.getByText('New review').first().click()
   await page.locator('textarea').fill('A')
   for (const name of ['original', 'retry'])
-    await page
-      .locator('[name=' + name + ']')
-      .setInputFiles({
-        name: 'bad.xml',
-        mimeType: 'application/xml',
-        buffer: Buffer.from('<not-junit/>'),
-      })
+    await page.locator('[name=' + name + ']').setInputFiles({
+      name: 'bad.xml',
+      mimeType: 'application/xml',
+      buffer: Buffer.from('<not-junit/>'),
+    })
   await page.getByText('Compare reports').click()
   await expect(page.getByRole('alert')).toContainText('Original report')
   await page.keyboard.press('Escape')

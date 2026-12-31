@@ -57,8 +57,14 @@ export function Picker({
         search('')
         setRanking(false)
         const count = data.indices.length
-        msg(count === 0 ? 'No close AI match. Search the original tests or leave this unlinked.' :
-          'AI ranked ' + count + (count === 1 ? ' test.' : ' tests.') + ' Check each suggestion.')
+        msg(
+          count === 0
+            ? 'No close AI match. Search the original tests or leave this unlinked.'
+            : 'AI ranked ' +
+                count +
+                (count === 1 ? ' test.' : ' tests.') +
+                ' Check each suggestion.',
+        )
         stop()
       }
       w.postMessage({ query: row.text, names: tests.map((t) => t.name) })
@@ -81,8 +87,10 @@ export function Picker({
               Rank with local AI
             </button>
             <p className="small">
-              Downloads MiniLM and runtime assets on first use. Only names and the criterion go to
-              the local worker. Suggestions never confirm a link.
+              {import.meta.env.RR_LOCAL_MODEL
+                ? 'MiniLM runs from this installation.'
+                : 'Downloads MiniLM from Hugging Face on first use.'}{' '}
+              Only names and the criterion go to the local worker. Suggestions never confirm a link.
             </p>
           </>
         )}

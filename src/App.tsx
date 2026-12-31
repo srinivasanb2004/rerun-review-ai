@@ -21,7 +21,16 @@ import {
   ClipboardList,
 } from 'lucide-react'
 import { sample } from './core/sample'
-import { evidence, issue, nameOf, testGaps, type Review, type Status } from './core/review'
+import {
+  comparisonWarning,
+  followUps,
+  evidence,
+  issue,
+  nameOf,
+  testGaps,
+  type Review,
+  type Status,
+} from './core/review'
 import { Dialog } from './components/Dialog'
 import { NewReview, Help, Export } from './components/Forms'
 import './App.css'
@@ -79,6 +88,7 @@ export default function App() {
   )
   const current = visible.find((x) => x.i === index) ?? visible[0]
   const gaps = testGaps(r)
+  const warning = comparisonWarning(r)
   const failed = [...r.retry.values()].filter(issue).length
   const missing = rows.filter((x) => x.status === 'Missing').length
   const noResult = rows.filter((x) => x.status === 'Unlinked').length
@@ -182,17 +192,18 @@ export default function App() {
             <small>Test failures or errors</small>
           </div>
         </section>
-        <div className="notice">
-          <Info />
+        <div className={warning ? 'notice warning' : 'notice'}>
+          {warning ? <AlertTriangle /> : <Info />}
           <span>
-            {noResult
-              ? noResult + ' unlinked. Choose a requirement and confirm which test checks it.'
-              : missing
-                ? missing +
-                  ' ' +
-                  (missing === 1 ? 'criterion lacks' : 'criteria lack') +
-                  ' a matching retry record. A missing result does not count as a pass.'
-                : 'Review each linked test and verify the run details before sharing your summary.'}
+            {warning ||
+              (noResult
+                ? noResult + ' unlinked. Choose a requirement and confirm which test checks it.'
+                : missing
+                  ? missing +
+                    ' ' +
+                    (missing === 1 ? 'criterion lacks' : 'criteria lack') +
+                    ' a matching retry record. A missing result does not count as a pass.'
+                  : 'Review each linked test and verify the run details before sharing your summary.')}
           </span>
           <button className="plain" onClick={() => show('files')}>
             Run details
@@ -372,6 +383,18 @@ export default function App() {
             </details>
           ))}
           <p>Ambiguous identities across reports · {gaps.ambiguous.size}</p>
+          {warning && <p className="warning">{warning}</p>}
+          <div className="next-steps">
+            <strong>Tests to check · {followUps(r).length}</strong>
+            <p>
+              Includes unresolved failures even when no requirement is linked. Open Export review to
+              preview the follow-up checklist.
+            </p>
+            <button onClick={() => show('export')}>
+              <Download />
+              Export review
+            </button>
+          </div>
         </Dialog>
       )}
     </>

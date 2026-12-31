@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from 'react'
-import { FileCode2, Download, LockKeyhole } from 'lucide-react'
+import { FileCode2, Download, LockKeyhole, ArrowDownUp } from 'lucide-react'
 import { Dialog } from './Dialog'
 import { readReport } from '../core/junit'
-import { criteriaFrom, summary, type Review } from '../core/review'
+import { checklist, criteriaFrom, summary, type Review } from '../core/review'
 import { sample } from '../core/sample'
 
 export function NewReview({ close, start }: { close: () => void; start: (r: Review) => void }) {
   const [error, err] = useState(''),
     [busy, setBusy] = useState(false)
+  const [swapped, swap] = useState(false)
+  const order = swapped ? ['second', 'first'] : ['first', 'second']
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget),
@@ -63,11 +65,23 @@ export function NewReview({ close, start }: { close: () => void; start: (r: Revi
             required
           />
         </label>
-        {['original', 'retry'].map((x, i) => (
-          <label key={x}>
+        <div className="between report-controls">
+          <strong>JUnit files</strong>
+          <button className="plain" type="button" disabled={busy} onClick={() => swap(!swapped)}>
+            <ArrowDownUp />
+            Swap files
+          </button>
+        </div>
+        {order.map((key, i) => (
+          <label key={key} className="report-field">
             <FileCode2 />
             {i ? 'Retry' : 'Original'} report
-            <input type="file" name={x} accept=".xml,application/xml,text/xml" required />
+            <input
+              type="file"
+              name={i ? 'retry' : 'original'}
+              accept=".xml,application/xml,text/xml"
+              required
+            />
           </label>
         ))}
         <p className="small">
@@ -88,22 +102,37 @@ export function NewReview({ close, start }: { close: () => void; start: (r: Revi
 }
 export function Export({ review, close }: { review: Review; close: () => void }) {
   const [detail, details] = useState(false)
-  const text = summary(review, detail)
+  const [tasks, setTasks] = useState(false)
+  const text = tasks ? checklist(review) : summary(review, detail)
   function download() {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = 'rerun-review.txt'
+    link.download = tasks ? 'rerun-follow-up.txt' : 'rerun-review.txt'
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 2000)
   }
   return (
     <Dialog title="Export review" close={close}>
       <p>Preview the exact content below. Check names for private information before sharing.</p>
-      <label className="check">
-        <input type="checkbox" checked={detail} onChange={(e) => details(e.target.checked)} />
-        Include title, requirements and linked test names
-      </label>
+      <div className="toggle export-options" aria-label="Report type" role="group">
+        <button aria-pressed={!tasks} onClick={() => setTasks(false)}>
+          Summary
+        </button>
+        <button aria-pressed={tasks} onClick={() => setTasks(true)}>
+          Follow-up checklist
+        </button>
+      </div>
+      {tasks ? (
+        <p className="small">
+          Includes title, test names and unlinked requirements. Each unresolved test appears once.
+        </p>
+      ) : (
+        <label className="check">
+          <input type="checkbox" checked={detail} onChange={(e) => details(e.target.checked)} />
+          Include title, requirements and linked test names
+        </label>
+      )}
       <pre>{text}</pre>
       <button className="primary full" onClick={download}>
         <Download />
@@ -130,6 +159,11 @@ export function Help({ close }: { close: () => void }) {
         Missing means there is no matching test record. Skipped means the retry explicitly skipped
         it. Ambiguous records need inspection. A passing test cannot establish complete feature
         coverage.
+      </p>
+      <h3>4. Share the next steps</h3>
+      <p>
+        Use Export review for a counts-only summary or a named follow-up checklist. The checklist
+        also catches unresolved failures outside your links.
       </p>
       <h3>
         <LockKeyhole /> Local processing

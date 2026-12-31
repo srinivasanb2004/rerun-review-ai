@@ -48,6 +48,67 @@ export function testGaps(r: Review) {
   return { missing, newFailures, retryOnly, ambiguous }
 }
 export const nameOf = (t: TestCase) => [t.suite, t.group, t.name].filter(Boolean).join(' / ')
+export function comparisonWarning(r: Review) {
+  const shared = [...r.original.values()].filter((t) => r.retry.has(t.id))
+  if (!shared.length)
+    return 'No shared test identities. Check the reports, suite paths and class names before reviewing.'
+  if (
+    shared.length === r.original.size &&
+    shared.length === r.retry.size &&
+    shared.every((t) => r.retry.get(t.id)?.result === t.result)
+  )
+    return 'Both reports have identical test identities and outcomes. Check that you selected two different runs.'
+  return ''
+}
+
+// One entry per test, including failures the reviewer has not linked to a criterion.
+export function followUps(r: Review) {
+  const linked = new Set(r.links)
+  const ids = new Set([...r.original.keys(), ...r.retry.keys()])
+  return Array.from(ids).flatMap((id) => {
+    const before = r.original.get(id)
+    const after = r.retry.get(id)
+    const test = before ?? after!
+    const ambiguous = before?.result === 'Ambiguous' || after?.result === 'Ambiguous'
+    if (!ambiguous && after?.result === 'Passed') return []
+    if (!after && !ambiguous && !issue(before) && !linked.has(id)) return []
+    const reason = ambiguous
+      ? 'Inspect identity or outcome'
+      : !after
+        ? 'Missing from retry'
+        : after.result === 'Skipped'
+          ? 'Check skip reason'
+          : !before
+            ? 'Retry-only failure'
+            : before.result === 'Passed'
+              ? 'New failure'
+              : 'Inspect retry failure'
+    return [
+      { test, reason, original: before?.result ?? 'Absent', retry: after?.result ?? 'Missing' },
+    ]
+  })
+}
+
+export function checklist(r: Review) {
+  const items = followUps(r)
+  const unlinked = evidence(r).filter((x) => x.status === 'Unlinked')
+  return [
+    'Rerun Review AI · Follow-up checklist' + (r.sample ? ' · fictional sample' : ''),
+    r.title,
+    comparisonWarning(r),
+    'Test identities to check — ' + items.length,
+    ...items.map(
+      ({ test, reason, original, retry }) =>
+        '[ ] ' + nameOf(test) + '\n    ' + original + ' → ' + retry + ' · ' + reason,
+    ),
+    'Unlinked requirements — ' + unlinked.length,
+    ...unlinked.map((x) => '[ ] ' + x.text),
+    'Check the revision, environment and test selection in CI before making a decision.',
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
 export function summary(r: Review, details = false) {
   const rows = evidence(r),
     gaps = testGaps(r)
@@ -55,6 +116,7 @@ export function summary(r: Review, details = false) {
   return [
     'Rerun Review AI' + (r.sample ? ' · fictional sample' : ''),
     details ? r.title : 'Counts only',
+    ...(comparisonWarning(r) ? [comparisonWarning(r)] : []),
     rows.length +
       ' acceptance criteria · ' +
       rows.filter((x) => x.status !== 'Passed').length +
@@ -64,6 +126,7 @@ export function summary(r: Review, details = false) {
     'New failures among originally passing tests — ' + gaps.newFailures.length,
     'Retry-only identities — ' + gaps.retryOnly.length,
     'Ambiguous test identities — ' + gaps.ambiguous.size,
+    'Distinct tests to check — ' + followUps(r).length,
     ...(details
       ? rows.map((x) =>
           [x.text, x.test ? nameOf(x.test) : 'No link', x.test?.result ?? '—', x.status].join(

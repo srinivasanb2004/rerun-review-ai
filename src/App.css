@@ -1,1 +1,50 @@
-/* Controls for comparing reports and reviewing unresolved tests */
+.report-controls {
+  font-size: 0.89rem;
+  margin-top: 14px;
+}
+.report-field {
+  margin: 7px 0 12px;
+  font-weight: 500;
+}
+.report-field input[type='file'] {
+  padding: 6px 9px;
+}
+.report-field input::file-selector-button {
+  border: 0;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 5px;
+  padding: 6px 9px;
+  cursor: pointer;
+  margin-right: 10px;
+}
+.export-options {
+  width: 100%;
+  flex-wrap: wrap;
+}
+.export-options button {
+  flex: auto;
+}
+.warning,
+.notice.warning > svg {
+  color: #794805;
+}
+p.warning,
+.notice.warning {
+  background: #fff6e2;
+  border: 1px solid #f0daa2;
+}
+p.warning,
+.next-steps {
+  padding: 16px;
+  border-radius: 10px;
+}
+.next-steps {
+  background: var(--tint);
+}
+.next-steps p {
+  margin: 5px 0 10px;
+}
+.ai button:disabled {
+  cursor: default;
+}
