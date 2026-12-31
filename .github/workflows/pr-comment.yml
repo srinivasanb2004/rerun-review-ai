@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      # This job has no checkout, does not execute PR code and accepts only bounded counts.
+      # This job has no checkout, does not execute PR code and rechecks proposed lines against the diff.
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           REPORT: ${{ inputs.report }}
@@ -79,7 +79,7 @@ jobs:
                 if(!validLine)continue
                 const label={model:'AI suggestion',both:'AI review · lint confirmed',lint:'Lint error'}[f.origin]
                 const body='<!-- rr-inline:v1 -->\n**'+label+'**\n\n`'+f.problem+'`\n\nSuggested fix · `'+f.fix+'`'
-                if(seen.some(c=>c.user?.login==='github-actions[bot]'&&c.path===f.path&&c.line===f.line&&c.body?.startsWith('<!-- rr-inline:v1 -->')))continue
+                if(seen.some(c=>c.user?.login==='github-actions[bot]'&&c.path===f.path&&c.line===f.line&&c.commit_id===pr.head.sha&&c.body?.startsWith('<!-- rr-inline:v1 -->')))continue
                 notes.push({path:file.filename,line:f.line,side:'RIGHT',body})
               }
               if(notes.length){
@@ -105,10 +105,10 @@ jobs:
                 '| Skipped / ambiguous / retry-only | '+m.skipped+' / '+m.ambiguous+' / '+m.retryOnly+' |')
               if(m.base!==null) lines.push('| Base tests / added / removed | '+m.base+' / '+m.added+' / '+m.removed+' |',
                 '| Base passes now failing | '+m.regressions+' |')
-              lines.push('',passed?'All test commands passed and the comparison is clear.':'Check missing tests, changes in identity, test failures and command exits in the run summary.')
+              lines.push('',passed?'All test commands passed and the comparison is clear.':'Inspect the test, build and code review checks in the workflow run.')
             } else lines.push('The comparison did not produce valid counts. Open the workflow run to inspect setup and test output.')
             if(code) lines.push('', '### AI line review',code.lines?
-              'Qwen2.5-Coder reviewed '+code.lines+' changed lines across '+code.files+' source files. '+code.total+' findings, including '+code.blockers+' blocking lint errors. Model suggestions are advisory.':
+              'Qwen2.5-Coder reviewed '+code.lines+' changed lines across '+code.files+' source files. '+code.total+' findings, including '+code.blockers+(code.blockers===1?' blocking lint error.':' blocking lint errors.')+' Model suggestions are advisory.':
               'No supported source lines were added.',
               '[Inspect the diff](https://github.com/'+owner+'/'+repo+'/pull/'+issue_number+'/files)')
             if(!context.payload.repository.private) lines.push('', '[View PR evidence in Rerun Review AI]('+viewer+')')

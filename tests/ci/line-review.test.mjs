@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
+  groundedFinding,
   splitPatch,
   cleanMessage,
   inspect,
@@ -90,6 +91,55 @@ test('the model request goes only to loopback and incomplete generations fail', 
   await assert.rejects(infer(blocks[0], []), /Incomplete/)
 })
 
+const arithmetic = splitPatch(
+  'math.ts',
+  '@@ -0,0 +1,3 @@\n+function difference(a,b) {\n+  return a + b\n+}',
+)[0]
+const counterexample = {
+  line: 2,
+  expression: 'a + b',
+  input: 'difference(7, 2)',
+  actual: '9',
+  expected: '5',
+  fix: 'Return a - b.',
+}
+test('requires an exact expression, a specific input and different outcomes', () => {
+  for (const change of [
+    { line: 1 },
+    { expression: 'a / b' },
+    { input: '' },
+    { actual: '5' },
+    { input: 'unknown' },
+    { fix: 'Change indentation.' },
+  ])
+    assert.equal(groundedFinding(arithmetic, { ...counterexample, ...change }), null)
+})
+test('translates a grounded model response into a line-specific counterexample', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (_url, opts) => {
+    const body = JSON.parse(opts.body)
+    assert.ok(
+      body.response_format.json_schema.schema.properties.findings.items.required.includes(
+        'expression',
+      ),
+    )
+    const content = JSON.stringify({
+      findings: [counterexample, { ...counterexample, expression: 'wrong' }],
+    })
+    return Response.json({ choices: [{ finish_reason: 'stop', message: { content } }] })
+  })
+  const result = await inspect([arithmetic], [])
+  assert.deepEqual(result.items, [
+    {
+      path: 'math.ts',
+      line: 2,
+      origin: 'model',
+      problem: 'For difference(7, 2), expected 5 but got 9.',
+      fix: 'Return a - b.',
+    },
+  ])
+  assert.equal(result.blockers, 0)
+})
+
 const fn = Object.getPrototypeOf(async function () {}).constructor
 const script = readFileSync('.github/workflows/pr-comment.yml', 'utf8').split(/script: \|\r?\n/)[1]
 const publish = new fn('github', 'context', 'process', script)
@@ -140,8 +190,13 @@ test('creates a right-side inline comment at the exact head commit and avoids du
   assert.equal(reviews[0].comments[0].side, 'RIGHT')
   assert.equal(reviews[0].comments[0].line, 8)
   assert.match(summaries[0], /Qwen2.5-Coder reviewed 2 changed lines/)
-  const previous = { ...reviews[0].comments[0], user: { login: 'github-actions[bot]' } }
+  const previous = {
+    ...reviews[0].comments[0],
+    commit_id: reviews[0].commit_id,
+    user: { login: 'github-actions[bot]' },
+  }
   assert.equal((await post([previous])).reviews.length, 0)
+  assert.equal((await post([{ ...previous, commit_id: 'b'.repeat(40) }])).reviews.length, 1)
 })
 test('the publisher independently rejects off-diff and unsafe comments', async () => {
   for (const override of [{ line: 7 }, { path: 'hidden.ts' }, { problem: '@everyone' }])
