@@ -1,0 +1,225 @@
+{
+  "summary": {
+    "matchable": 15,
+    "unmatched": 5,
+    "keywords": {
+      "first": 7,
+      "top3": 8,
+      "anySuggestionWhenNoLink": 1
+    },
+    "ai": {
+      "first": 12,
+      "top3": 14,
+      "anySuggestionWhenNoLink": 1
+    },
+    "elapsedMs": 8482
+  },
+  "rows": [
+    {
+      "query": "Email the user a link to recover a lost password",
+      "expected": "reset_forgotten_password_by_email",
+      "keywords": [
+        "reset_forgotten_password_by_email",
+        "reject_incorrect_password",
+        "accept_correct_password"
+      ],
+      "ai": [
+        "reset_forgotten_password_by_email",
+        "accept_correct_password",
+        "reject_incorrect_password"
+      ]
+    },
+    {
+      "query": "Deny login when the password is wrong",
+      "expected": "reject_incorrect_password",
+      "keywords": [
+        "reject_incorrect_password",
+        "accept_correct_password",
+        "retain_draft_when_offline"
+      ],
+      "ai": [
+        "reject_incorrect_password",
+        "accept_correct_password",
+        "reset_forgotten_password_by_email"
+      ]
+    },
+    {
+      "query": "A second click must never charge twice",
+      "expected": "stop_duplicate_payment",
+      "keywords": [],
+      "ai": [
+        "stop_duplicate_payment"
+      ]
+    },
+    {
+      "query": "Customers can save a PDF of the bill",
+      "expected": "download_invoice_as_pdf",
+      "keywords": [
+        "download_invoice_as_pdf"
+      ],
+      "ai": [
+        "download_invoice_as_pdf",
+        "send_invoice_by_email"
+      ]
+    },
+    {
+      "query": "Show orders from a chosen date range",
+      "expected": "filter_orders_by_date",
+      "keywords": [
+        "filter_orders_by_date",
+        "sort_orders_by_date",
+        "show_menu_in_english"
+      ],
+      "ai": [
+        "sort_orders_by_date",
+        "filter_orders_by_date",
+        "sort_catalog_by_price_ascending"
+      ]
+    },
+    {
+      "query": "Cheapest products should appear first",
+      "expected": "sort_catalog_by_price_ascending",
+      "keywords": [],
+      "ai": [
+        "sort_catalog_by_price_descending",
+        "hide_discontinued_product",
+        "sort_catalog_by_price_ascending"
+      ]
+    },
+    {
+      "query": "Do not let customers buy items with zero inventory",
+      "expected": "block_sale_when_out_of_stock",
+      "keywords": [
+        "create_account_with_email"
+      ],
+      "ai": [
+        "hide_discontinued_product"
+      ]
+    },
+    {
+      "query": "Return the money after a buyer cancels an order",
+      "expected": "refund_cancelled_purchase",
+      "keywords": [
+        "round_order_total_to_two_decimals"
+      ],
+      "ai": [
+        "refund_cancelled_purchase",
+        "stop_duplicate_payment",
+        "void_pending_payment"
+      ]
+    },
+    {
+      "query": "Users can erase a stored payment card",
+      "expected": "remove_saved_card",
+      "keywords": [
+        "stop_duplicate_payment",
+        "remove_saved_card",
+        "keep_saved_card"
+      ],
+      "ai": [
+        "remove_saved_card",
+        "keep_saved_card",
+        "stop_duplicate_payment"
+      ]
+    },
+    {
+      "query": "Offer a dark colour scheme",
+      "expected": "switch_interface_to_dark_mode",
+      "keywords": [
+        "switch_interface_to_dark_mode"
+      ],
+      "ai": [
+        "switch_interface_to_dark_mode"
+      ]
+    },
+    {
+      "query": "Keep unsent edits without an internet connection",
+      "expected": "retain_draft_when_offline",
+      "keywords": [
+        "keep_saved_card"
+      ],
+      "ai": [
+        "retain_draft_when_offline",
+        "resume_upload_when_online"
+      ]
+    },
+    {
+      "query": "Look up an item using its stock keeping unit",
+      "expected": "find_product_by_sku",
+      "keywords": [
+        "block_sale_when_out_of_stock"
+      ],
+      "ai": [
+        "find_product_by_sku"
+      ]
+    },
+    {
+      "query": "The only remaining administrator cannot be removed",
+      "expected": "prevent_deleting_last_admin",
+      "keywords": [],
+      "ai": [
+        "prevent_deleting_last_admin",
+        "allow_deleting_regular_member"
+      ]
+    },
+    {
+      "query": "Display the menu in French",
+      "expected": "translate_menu_to_french",
+      "keywords": [
+        "translate_menu_to_french",
+        "change_display_name",
+        "show_menu_in_english"
+      ],
+      "ai": [
+        "translate_menu_to_french",
+        "show_menu_in_english"
+      ]
+    },
+    {
+      "query": "The order total is rounded to two decimal places",
+      "expected": "round_order_total_to_two_decimals",
+      "keywords": [
+        "round_order_total_to_two_decimals"
+      ],
+      "ai": [
+        "round_order_total_to_two_decimals",
+        "sort_orders_by_date"
+      ]
+    },
+    {
+      "query": "Let a buyer choose gift wrapping",
+      "expected": null,
+      "keywords": [],
+      "ai": []
+    },
+    {
+      "query": "Export an address book",
+      "expected": null,
+      "keywords": [],
+      "ai": []
+    },
+    {
+      "query": "Schedule weekly digest notifications",
+      "expected": null,
+      "keywords": [],
+      "ai": []
+    },
+    {
+      "query": "Apply store credit at checkout",
+      "expected": null,
+      "keywords": [],
+      "ai": [
+        "accept_single_payment",
+        "stop_duplicate_payment"
+      ]
+    },
+    {
+      "query": "Allow a customer to set a profile picture",
+      "expected": null,
+      "keywords": [
+        "allow_deleting_regular_member"
+      ],
+      "ai": []
+    }
+  ]
+}

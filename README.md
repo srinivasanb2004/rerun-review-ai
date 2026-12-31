@@ -1,32 +1,63 @@
-# React + TypeScript + Vite
+# Rerun Review AI
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**A green retry can still leave three failures unaccounted for.** Compare two JUnit XML reports, check each acceptance criterion against a test you choose, and export the remaining work. This is a browser application for developers and QA reviewers. It runs without a backend, paid API, account or database.
 
-Currently, two official plugins are available:
+![A fictional checkout review with two passing criteria and three missing retry results](docs/images/workspace.png)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run it on Windows
 
-## React Compiler
+If the app is running, use [localhost:5173](http://localhost:5173/). To reopen it later, double-click **Start Rerun Review.cmd** in this folder. Keep the terminal open while using the app. The launcher opens the local address chosen by Vite. Press Ctrl+C in that terminal to stop it.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The prepared workspace includes dependencies and a local copy of MiniLM. The source ZIP excludes both. Extract the ZIP before using the launcher. It installs locked dependencies when `node_modules` is absent. A fresh installation requires internet. Node.js 26.13 and npm 11.20 were used here.
 
-## Expanding the Oxlint configuration
+### Start a fresh copy manually
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+Run these commands from the extracted folder in PowerShell. Use `npm` in other shells.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+npm.cmd ci --ignore-scripts --no-audit --no-fund
+npm.cmd run model:prepare
+npm.cmd run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Preparing MiniLM is optional. The script downloads about 24 MB from the pinned model revision, verifies the files and saves them in `public/models`. Restart Vite after preparing them. Without a prepared model, selecting **Rank with local AI** requests the model from Hugging Face. Search, keyword suggestions, linking, analysis and export work without the model.
+
+## See the problem in 60 seconds
+
+1. Open the included **Checkout flow**. Two retry records passed. Three linked tests are missing. Select **Needs review** to isolate them.
+2. Choose **Reject an expired coupon → Change → Rank with local AI**. MiniLM ranks names. Only **Confirm link** applies a selection. The sample already has links. Your imports start unlinked.
+3. Open **Run details** to inspect original failures missing from the retry, new failures and retry-only identities.
+4. Open **Export review**. The default preview shares counts. Choose **Follow-up checklist** to inspect the named items before downloading. This includes failures outside the selected links.
+5. Open **New review → Mixed results** to compare failed, skipped and missing evidence.
+
+## Use your own reports
+
+Paste one requirement per line in **New review**. Choose the original and retry XML from comparable runs. Check the revision, environment and order. **Swap files** corrects reversed selections. **Compare reports** rejects invalid input without replacing your review.
+
+Use **Link a test** for each criterion. Inspect the test assertions in your project before confirming. Leave a requirement unlinked if no candidate fits. A passing result describes one selected test. The app cannot certify complete coverage or release readiness.
+
+Each report accepts 1–2,000 test cases and at most 2 MiB. A review accepts 1–50 unique, nonempty criteria up to 300 characters each. AI is available for up to 200 original identities. Large reports retain manual search.
+
+**Privacy and retention.** Review data stays in tab memory. Reloading clears it. Export first. The application retains test identities and outcomes while reviewing, discards log bodies and has no upload endpoint. A detailed export and the checklist can contain sensitive names. When using the unprepared version, the model host receives ordinary asset requests. Input text is processed by a worker in the browser.
+
+## Development and verification
+
+| Command | Purpose |
+| --- | --- |
+| `npm.cmd run check` | Lint, unit tests, production build and default Chrome tests |
+| `npm.cmd run build` | Type-check source and tests, then write `dist/` |
+| `npm.cmd run preview` | Serve the production build on loopback |
+| `npm.cmd run build:portable` | Generate `portable/Rerun-Review.html`, a self-contained keyword-only demo |
+| `npm.cmd run model:prepare` | Download or recheck the pinned model files |
+
+Chrome is used by default for browser tests. To use an installed Edge instead, set `$env:RR_BROWSER='msedge'`. The three model checks require explicit flags. See [validation and measured results](docs/validation.md).
+
+## Project guide
+
+- [Product requirements, interface and demo](docs/product.md)
+- [System architecture, file map and data rules](docs/architecture.md)
+- [Test results and reproduction](docs/validation.md) and [raw ranking data](docs/ranking-results.json)
+- [Engineering conventions](docs/conventions.md) and [third-party notices](THIRD-PARTY-NOTICES.txt)
+- [Fictional requirements](samples/criteria.txt), [original run](samples/original.xml), [partial retry](samples/retry.xml) and [mixed retry](samples/mixed-retry.xml)
+
+If Vite selects a different port, open the URL printed in its terminal. A blank production page opened from disk needs `npm.cmd run preview`. Only the portable HTML is designed to open as a file. If the AI reports unavailable, use manual search, check the model setup and rebuild before retrying.

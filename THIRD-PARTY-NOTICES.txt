@@ -1,4 +1,4 @@
-Rerun Review AI uses open-source libraries. See package-lock.json for resolved dependency versions. The standalone demo includes React, React DOM, scheduler and Lucide icons. The full project may fetch Xenova/all-MiniLM-L6-v2 for optional local inference. Model weights are not included. Review applicable licenses before redistribution. Model information: https://huggingface.co/Xenova/all-MiniLM-L6-v2
+Rerun Review AI uses open-source libraries. See package-lock.json for resolved dependency versions. The standalone demo includes React, React DOM, scheduler and Lucide icons. The full app uses @huggingface/transformers (Apache-2.0) and onnxruntime-web (MIT). It may fetch Xenova/all-MiniLM-L6-v2 for optional local inference. The source archive excludes model weights. The optional preparation script stores a separate copy locally. Review applicable licenses before redistribution. Model information: https://huggingface.co/Xenova/all-MiniLM-L6-v2
 
 react
 MIT License
